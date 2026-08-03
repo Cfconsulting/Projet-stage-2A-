@@ -8,52 +8,55 @@ import { Building2, Eye, MapPin, Layers, Globe, Activity, Sparkles } from 'lucid
 import { KpiData } from '../types';
 import { motion } from 'motion/react';
 
+// NOUVEAU : Ajout de la prop `villeName` optionnelle pour la scalabilité
 interface KpiSectionProps {
   kpis: KpiData;
+  villeName?: string; 
 }
 
-export default function KpiSection({ kpis }: KpiSectionProps) {
+export default function KpiSection({ kpis, villeName }: KpiSectionProps) {
+  // Génération dynamique des cartes en fonction du contexte (villeName)
   const cards = [
     {
       id: "kpi-total",
       label: "Établissements",
-      value: kpis.totalEtablissements.toLocaleString(),
+      value: kpis.totalEtablissements.toLocaleString('fr-FR'),
       icon: Activity,
       textColor: "text-blue-600",
       iconColor: "text-blue-500",
-      desc: "Cartographiés"
-    },
-    {
-      id: "kpi-villes",
-      label: "Villes",
-      value: kpis.totalVilles.toLocaleString(),
-      icon: Globe,
-      textColor: "text-slate-800",
-      iconColor: "text-emerald-500",
-      desc: "Couvertes"
+      desc: villeName ? `À ${villeName}` : "Cartographiés"
     },
     {
       id: "kpi-quartiers",
-      label: "Quartiers",
-      value: kpis.totalQuartiers.toLocaleString(),
+      label: "Secteurs",
+      value: kpis.totalQuartiers.toLocaleString('fr-FR'),
       icon: MapPin,
       textColor: "text-slate-800",
       iconColor: "text-amber-500",
-      desc: "Répertoriés"
+      desc: "Quartiers couverts"
+    },
+    {
+      id: "kpi-villes",
+      label: "Réseau",
+      value: kpis.totalVilles.toLocaleString('fr-FR'),
+      icon: Globe,
+      textColor: "text-slate-800",
+      iconColor: "text-emerald-500",
+      desc: kpis.totalVilles > 1 ? "Villes analysées" : "Ville analysée"
     },
     {
       id: "kpi-cliniques",
       label: "Cliniques",
-      value: kpis.totalCliniques.toLocaleString(),
+      value: kpis.totalCliniques.toLocaleString('fr-FR'),
       icon: Building2,
       textColor: "text-emerald-600",
       iconColor: "text-emerald-500",
-      desc: "Privées & Publiques"
+      desc: "Infrastructures"
     },
     {
       id: "kpi-ophtalmologues",
       label: "Ophtalmo",
-      value: kpis.totalOphtalmologues.toLocaleString(),
+      value: kpis.totalOphtalmologues.toLocaleString('fr-FR'),
       icon: Eye,
       textColor: "text-orange-500",
       iconColor: "text-orange-500",
@@ -62,7 +65,7 @@ export default function KpiSection({ kpis }: KpiSectionProps) {
     {
       id: "kpi-dermatologues",
       label: "Dermato",
-      value: kpis.totalDermatologues.toLocaleString(),
+      value: kpis.totalDermatologues.toLocaleString('fr-FR'),
       icon: Sparkles,
       textColor: "text-purple-600",
       iconColor: "text-purple-500",
@@ -95,7 +98,7 @@ export default function KpiSection({ kpis }: KpiSectionProps) {
             
             <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] text-slate-500 font-semibold">
               <IconComponent className={`h-3 w-3 ${card.iconColor}`} />
-              <span>{card.desc}</span>
+              <span className="truncate max-w-full">{card.desc}</span>
             </div>
           </motion.div>
         );

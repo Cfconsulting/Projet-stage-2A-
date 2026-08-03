@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { Etablissement } from '../types';
-import { MapPin, Landmark, HelpCircle, Eye, ShieldAlert, ChevronRight } from 'lucide-react';
+import { MapPin, Landmark, HelpCircle, Eye, ShieldAlert, ChevronRight, Sparkles, Building2, Stethoscope, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface SidebarListProps {
@@ -14,34 +14,26 @@ interface SidebarListProps {
   onSelectEstablishment: (establishment: Etablissement) => void;
 }
 
+// DICTIONNAIRE DE STYLES SCALABLE
+// Pour ajouter une nouvelle spécialité, il suffit d'ajouter une ligne ici !
+const CATEGORY_STYLES: Record<string, { bg: string, text: string, border: string, icon: React.ElementType }> = {
+  "Clinique Privée": { bg: "bg-blue-50", text: "text-blue-800", border: "border-blue-200", icon: Building2 },
+  "Ophtalmologie": { bg: "bg-emerald-50", text: "text-emerald-800", border: "border-emerald-200", icon: Eye },
+  "Dermatologie": { bg: "bg-purple-50", text: "text-purple-800", border: "border-purple-200", icon: Sparkles },
+  "Cabinet Médical": { bg: "bg-indigo-50", text: "text-indigo-800", border: "border-indigo-200", icon: Stethoscope },
+  "Centre de Santé": { bg: "bg-rose-50", text: "text-rose-800", border: "border-rose-200", icon: Activity },
+  "default": { bg: "bg-slate-50", text: "text-slate-800", border: "border-slate-200", icon: MapPin }
+};
+
 export default function SidebarList({
   establishments,
   selectedId,
   onSelectEstablishment
 }: SidebarListProps) {
   
-  const getCategoryColor = (category: string) => {
-    if (category === "Clinique Privée") {
-      return "bg-blue-50 text-blue-800 border-blue-200";
-    } else if (category === "Ophtalmologie") {
-      return "bg-cyan-50 text-cyan-800 border-cyan-200";
-    } else if (category === "Cabinet Médical") {
-      return "bg-indigo-50 text-indigo-800 border-indigo-200";
-    } else {
-      return "bg-slate-50 text-slate-800 border-slate-200";
-    }
-  };
-
-  const getCategoryIcon = (category: string) => {
-    if (category === "Clinique Privée") {
-      return <Landmark className="h-3 w-3 mr-1" />;
-    } else if (category === "Ophtalmologie") {
-      return <Eye className="h-3 w-3 mr-1" />;
-    } else if (category === "Cabinet Médical") {
-      return <ShieldAlert className="h-3 w-3 mr-1" />;
-    } else {
-      return <HelpCircle className="h-3 w-3 mr-1" />;
-    }
+  // Fonction universelle de récupération de style
+  const getStyle = (category: string) => {
+    return CATEGORY_STYLES[category] || CATEGORY_STYLES["default"];
   };
 
   return (
@@ -79,12 +71,15 @@ export default function SidebarList({
               </div>
               <h3 className="text-xs font-black uppercase text-slate-700">Aucun établissement</h3>
               <p className="text-[10px] text-slate-400 mt-1 max-w-[200px] mx-auto font-semibold leading-relaxed">
-                Essayez de modifier vos critères de recherche ou de réinitialiser les filtres.
+                Essayez de modifier vos critères de recherche ou de changer de ville.
               </p>
             </motion.div>
           ) : (
             establishments.map((etab) => {
               const isSelected = etab.id === selectedId;
+              const style = getStyle(etab.categorie);
+              const Icon = style.icon;
+
               return (
                 <motion.div
                   key={etab.id}
@@ -101,10 +96,11 @@ export default function SidebarList({
                   onClick={() => onSelectEstablishment(etab)}
                 >
                   <div className="flex flex-col gap-1.5">
-                    {/* Category */}
+                    
+                    {/* Category Label */}
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${getCategoryColor(etab.categorie)}`}>
-                        {getCategoryIcon(etab.categorie)}
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${style.bg} ${style.text} ${style.border}`}>
+                        <Icon className="h-3 w-3 mr-1" />
                         {etab.categorie}
                       </span>
                       <ChevronRight className={`h-4 w-4 transition-transform ${isSelected ? 'text-blue-500 translate-x-1' : 'text-slate-300'}`} />
@@ -117,11 +113,15 @@ export default function SidebarList({
                       {etab.nom}
                     </h3>
 
-                    {/* Location Info */}
+                    {/* Location Info (Sécurisé avec vérification du quartier) */}
                     <div className="flex items-start gap-1 text-[11px] text-slate-500 leading-normal">
                       <MapPin className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-slate-400" />
                       <div>
-                        <span className="font-bold text-slate-800">{etab.quartier}</span>, {etab.ville}
+                        {etab.quartier ? (
+                          <><span className="font-bold text-slate-800">{etab.quartier}</span>, </>
+                        ) : null}
+                        {etab.ville}
+                        
                         <p className="text-[10px] text-slate-400 mt-0.5 truncate max-w-[230px]" title={etab.adresse}>
                           {etab.adresse}
                         </p>

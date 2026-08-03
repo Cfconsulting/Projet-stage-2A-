@@ -12,7 +12,6 @@ interface FilterSectionProps {
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   categories: string[];
   sources: string[];
-  // villes et quartiers ont été retirés des props car la ville est gérée par la Top Bar globale
 }
 
 export default function FilterSection({
@@ -65,8 +64,6 @@ export default function FilterSection({
         {/* Dropdowns */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           
-          {/* Le filtre "Ville" a été retiré. Les utilisateurs utiliseront la Top Bar (GlobalLocationSelector) */}
-
           {/* Catégorie filter */}
           <div className="relative">
             <label htmlFor="filter-categorie" className="block text-[10px] uppercase font-black tracking-widest text-slate-400 mb-1.5 flex items-center gap-1">

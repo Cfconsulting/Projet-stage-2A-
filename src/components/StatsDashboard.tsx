@@ -3,48 +3,61 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import BusinessPlanGenerator from './BusinessPlanOphtalmo.tsx';
 import React, { useState, useMemo } from 'react';
-import { Etablissement } from '../types';
+import { Etablissement, ZoneGeo } from '../types';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts';
-import { BarChart3, PieChart as PieIcon, TrendingUp, Sparkles, LayoutDashboard, Map, Users, Stethoscope, ChevronUp, ChevronDown, ChevronsUpDown, Target, FileText, MessageSquare } from 'lucide-react';
+import { BarChart3, PieChart as PieIcon, TrendingUp, Sparkles, LayoutDashboard, Map, Users, Stethoscope, ChevronUp, ChevronDown, ChevronsUpDown, Target, FileText } from 'lucide-react';
 import { motion } from 'motion/react';
-import { SPECIALTIES_CONFIG } from '../config/specialties'; // IMPORT DU CERVEAU !
 
+// LE GÉNÉRATEUR UNIVERSEL
+import BusinessPlanGenerator from './BusinessPlanGenerator';
+import { DERMATO_CONFIG, OPHTALMO_CONFIG, CLINIQUE_CONFIG } from '../config/specialties';
+
+// NOUVEAU : Props scalables
 interface StatsDashboardProps {
   establishments: Etablissement[];
+  villeName?: string;
+  zones?: ZoneGeo[];
+  currency?: string;
 }
 
-const ARRONDISSEMENTS_DEMO = [
-  { nom: "Ben-M'sick", ville: "Casablanca", population: 105549, densite: 33938, pop15_59: 60.00, pop60_plus: 17.40, prixM2: 7700 },
-  { nom: "Al-Fida", ville: "Casablanca", population: 125777, densite: 33186, pop15_59: 59.10, pop60_plus: 15.80, prixM2: 8400 },
-  { nom: "Mers Sultan", ville: "Casablanca", population: 97529, densite: 26502, pop15_59: 58.90, pop60_plus: 13.90, prixM2: 12200 },
-  { nom: "Sidi Othmane", ville: "Casablanca", population: 211894, densite: 26257, pop15_59: 61.10, pop60_plus: 20.10, prixM2: 6500 },
-  { nom: "Hay Mohammadi", ville: "Casablanca", population: 104137, densite: 24794, pop15_59: 59.90, pop60_plus: 17.00, prixM2: 7600 },
-  { nom: "Moulay Rachid", ville: "Casablanca", population: 244692, densite: 22932, pop15_59: 62.20, pop60_plus: 23.40, prixM2: 6000 },
-  { nom: "Sbata", ville: "Casablanca", population: 101624, densite: 22237, pop15_59: 60.90, pop60_plus: 18.20, prixM2: 7100 },
-  { nom: "Sidi Moumen", ville: "Casablanca", population: 551118, densite: 21010, pop15_59: 63.30, pop60_plus: 24.80, prixM2: 6300 },
-  { nom: "Roches Noires", ville: "Casablanca", population: 104694, densite: 14581, pop15_59: 61.60, pop60_plus: 21.50, prixM2: 10500 },
-  { nom: "Sidi Belyout", ville: "Casablanca", population: 136392, densite: 13846, pop15_59: 59.70, pop60_plus: 16.40, prixM2: 14500 },
-  { nom: "Hay Hassani", ville: "Casablanca", population: 536887, densite: 13133, pop15_59: 64.30, pop60_plus: 29.60, prixM2: 9500 },
-  { nom: "Sidi Bernoussi", ville: "Casablanca", population: 153621, densite: 12020, pop15_59: 62.00, pop60_plus: 22.20, prixM2: 7500 },
-  { nom: "Aïn Chock", ville: "Casablanca", population: 350000, densite: 12500, pop15_59: 63.00, pop60_plus: 23.70, prixM2: 10000 },
-  { nom: "El Maarif", ville: "Casablanca", population: 170000, densite: 14166, pop15_59: 61.20, pop60_plus: 21.00, prixM2: 15500 },
-  { nom: "Anfa", ville: "Casablanca", population: 150000, densite: 10000, pop15_59: 58.90, pop60_plus: 14.70, prixM2: 18500 },
-  { nom: "Aïn Sebaâ", ville: "Casablanca", population: 250000, densite: 15625, pop15_59: 62.50, pop60_plus: 23.50, prixM2: 9100 },
-  { nom: "Agdal", ville: "Fès", population: 144000, densite: 7200, pop15_59: 61.90, pop60_plus: 23.70, prixM2: 7500 },
-  { nom: "Saïss", ville: "Fès", population: 200000, densite: 6666, pop15_59: 60.30, pop60_plus: 14.40, prixM2: 6500 },
-  { nom: "Zouagha", ville: "Fès", population: 260000, densite: 10400, pop15_59: 59.10, pop60_plus: 10.80, prixM2: 5000 },
-  { nom: "Méchouar Fès Jdid", ville: "Fès", population: 35000, densite: 11666, pop15_59: 61.80, pop60_plus: 19.80, prixM2: 5500 }
+// DICTIONNAIRE MÉDICAL POUR COMBLER LES TROUS (comme dans ScoringSection)
+const SANTE_DATA_DICTIONARY = [
+  { nom: "Ben-M'sick", pop15_59: 60.00, pop60_plus: 17.40 },
+  { nom: "Al-Fida", pop15_59: 59.10, pop60_plus: 15.80 },
+  { nom: "Mers Sultan", pop15_59: 58.90, pop60_plus: 13.90 },
+  { nom: "Sidi Othmane", pop15_59: 61.10, pop60_plus: 20.10 },
+  { nom: "Hay Mohammadi", pop15_59: 59.90, pop60_plus: 17.00 },
+  { nom: "Moulay Rachid", pop15_59: 62.20, pop60_plus: 23.40 },
+  { nom: "Sbata", pop15_59: 60.90, pop60_plus: 18.20 },
+  { nom: "Sidi Moumen", pop15_59: 63.30, pop60_plus: 24.80 },
+  { nom: "Roches Noires", pop15_59: 61.60, pop60_plus: 21.50 },
+  { nom: "Sidi Belyout", pop15_59: 59.70, pop60_plus: 16.40 },
+  { nom: "Hay Hassani", pop15_59: 64.30, pop60_plus: 29.60 },
+  { nom: "Sidi Bernoussi", pop15_59: 62.00, pop60_plus: 22.20 },
+  { nom: "Aïn Chock", pop15_59: 63.00, pop60_plus: 23.70 },
+  { nom: "El Maarif", pop15_59: 61.20, pop60_plus: 21.00 },
+  { nom: "Anfa", pop15_59: 58.90, pop60_plus: 14.70 },
+  { nom: "Aïn Sebaâ", pop15_59: 62.50, pop60_plus: 23.50 },
+  { nom: "Agdal", pop15_59: 61.90, pop60_plus: 23.70 },
+  { nom: "Saïss", pop15_59: 60.30, pop60_plus: 14.40 },
+  { nom: "Zouagha", pop15_59: 59.10, pop60_plus: 10.80 },
+  { nom: "Méchouar Fès Jdid", pop15_59: 61.80, pop60_plus: 19.80 }
 ];
 
-export default function StatsDashboard({ establishments }: StatsDashboardProps) {
+// LE CERVEAU INTELLIGENT (Config enrichie pour le Scoring)
+const SPECIALTIES_SCORING_BRAIN: Record<string, any> = {
+  'Dermatologie': { config: DERMATO_CONFIG, cibleKey: 'pop15_59', scoring: { popWeight: 30, powerWeight: 40, compWeight: 30, insightFort: "Demande esthétique et pouvoir d'achat optimaux." } },
+  'Ophtalmologie': { config: OPHTALMO_CONFIG, cibleKey: 'pop60_plus', scoring: { popWeight: 40, powerWeight: 20, compWeight: 40, insightFort: "Forte concentration senior et faible concurrence." } },
+  'Clinique': { config: CLINIQUE_CONFIG, cibleKey: 'population', scoring: { popWeight: 50, powerWeight: 20, compWeight: 30, insightFort: "Bassin de population exceptionnel pour infrastructure lourde." } }
+};
+
+export default function StatsDashboard({ establishments, villeName = "Casablanca", zones = [], currency = "DH" }: StatsDashboardProps) {
   type TabType = 'demographie' | 'scoring' | 'ville' | 'quartier' | 'categorie' | 'source';
   const [activeTab, setActiveTab] = useState<TabType>('demographie');
   const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
-  // Initialiser sur la première spécialité du fichier de config
-  const initialSpecialty = Object.keys(SPECIALTIES_CONFIG)[0];
+  const initialSpecialty = Object.keys(SPECIALTIES_SCORING_BRAIN)[0];
   const [targetSpecialty, setTargetSpecialty] = useState<string>(initialSpecialty);
   
   const [isBpOpen, setIsBpOpen] = useState(false);
@@ -52,60 +65,68 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
 
   const COLOR_PALETTE = ['#2563eb', '#0ea5e9', '#4f46e5', '#10b981', '#8b5cf6', '#f43f5e', '#f59e0b'];
 
+  // ANALYSE DÉMOGRAPHIQUE SCALABLE (Basée sur les zones passées en props)
   const demographicAnalysis = useMemo(() => {
-    const currentVilles = new Set(establishments.map(e => e.ville));
+    if (!zones || zones.length === 0) return [];
 
-    return ARRONDISSEMENTS_DEMO.map(arr => {
-      const arrNameClean = arr.nom.toLowerCase().replace(/[-'\s]/g, '');
+    return zones.map(zone => {
+      const stats = SANTE_DATA_DICTIONARY.find(s => s.nom === zone.nom);
+      const pop15_59 = stats?.pop15_59 || 60.0;
+      const pop60_plus = stats?.pop60_plus || 15.0;
+
+      const zoneNameClean = zone.nom.toLowerCase().replace(/[-'\s]/g, '');
       const etabsInArr = establishments.filter(e => {
-        const etabArrClean = (e.arrondissement || '').toLowerCase().replace(/[-'\s]/g, '');
-        return etabArrClean === arrNameClean || etabArrClean.includes(arrNameClean) || arrNameClean.includes(etabArrClean);
+        const etabArrClean = (e.quartier || '').toLowerCase().replace(/[-'\s]/g, '');
+        return etabArrClean === zoneNameClean || etabArrClean.includes(zoneNameClean) || zoneNameClean.includes(etabArrClean);
       });
 
       const cliniques = etabsInArr.filter(e => e.categorie.includes('Clinique')).length;
       const ophtalmos = etabsInArr.filter(e => e.categorie.includes('Ophtalmo')).length;
       const dermatos = etabsInArr.filter(e => e.categorie.includes('Derma')).length;
       const totalEtabs = cliniques + ophtalmos + dermatos;
-      const ratio100k = arr.population > 0 ? ((totalEtabs / arr.population) * 100000).toFixed(1) : "0.0";
+      const ratio100k = zone.population > 0 ? ((totalEtabs / zone.population) * 100000).toFixed(1) : "0.0";
 
-      return { ...arr, cliniques, ophtalmos, dermatos, totalEtabs, ratio100k, etabsInArr };
-    })
-    .filter(a => currentVilles.has(a.ville))
-    .filter(a => a.nom !== "Moulay Rachid" && a.nom !== "Zouagha");
-  }, [establishments]);
+      return { 
+        ...zone, 
+        ville: villeName,
+        pop15_59, 
+        pop60_plus, 
+        cliniques, 
+        ophtalmos, 
+        dermatos, 
+        totalEtabs, 
+        ratio100k, 
+        etabsInArr 
+      };
+    });
+  }, [zones, establishments, villeName]);
 
-  // ALGORITHME DE SCORING INTELLIGENT (Connecté à SPECIALTIES_CONFIG)
+  // ALGORITHME DE SCORING INTELLIGENT
   const recommendedAreas = useMemo(() => {
-    if (!targetSpecialty || !SPECIALTIES_CONFIG[targetSpecialty]) return [];
+    const brain = SPECIALTIES_SCORING_BRAIN[targetSpecialty];
+    if (!brain || demographicAnalysis.length === 0) return [];
     
-    const config = SPECIALTIES_CONFIG[targetSpecialty];
-
     return demographicAnalysis.map(arr => {
-      // 1. Calcul du score Démographique (normalisé sur la tranche la plus haute)
-      const popRatio = arr[config.cibleKey] as number;
-      const popScore = (popRatio / (config.cibleKey === 'pop15_59' ? 65 : 30)) * 10;
+      const popRatio = arr[brain.cibleKey as keyof typeof arr] as number;
+      const popScore = (popRatio / (brain.cibleKey === 'pop15_59' ? 65 : 30)) * 10;
       
-      // 2. Calcul du score Pouvoir d'Achat (basé sur l'immo)
       const powerScore = (arr.prixM2 / 20000) * 10;
       
-      // 3. Calcul de la Concurrence
-      // On compte les établissements locaux qui correspondent à notre spécialité
-      const specCount = arr.etabsInArr.filter(e => e.categorie.toLowerCase().includes(config.id.toLowerCase().substring(0, 5))).length;
+      const specCount = arr.etabsInArr.filter((e: Etablissement) => e.categorie.toLowerCase().includes(targetSpecialty.toLowerCase().substring(0, 5))).length;
       const compScore = specCount === 0 ? 10 : Math.max(0, 10 - ((specCount / arr.population) * 100000));
       
-      // 4. Score pondéré final
-      const rawScore = (popScore * config.scoring.popWeight) + 
-                       (powerScore * config.scoring.powerWeight) + 
-                       (compScore * config.scoring.compWeight);
+      const rawScore = (popScore * brain.scoring.popWeight) + 
+                       (powerScore * brain.scoring.powerWeight) + 
+                       (compScore * brain.scoring.compWeight);
                        
-      // Mise à l'échelle sur 100
-      const sumWeights = config.scoring.popWeight + config.scoring.powerWeight + config.scoring.compWeight;
+      const sumWeights = brain.scoring.popWeight + brain.scoring.powerWeight + brain.scoring.compWeight;
       const finalScore = Math.min(100, Math.max(0, (rawScore / sumWeights) * 10));
 
-      return { ...arr, score: Math.round(finalScore), insight: config.scoring.insightFort };
+      return { ...arr, score: Math.round(finalScore), insight: brain.scoring.insightFort };
     }).sort((a, b) => b.score - a.score).slice(0, 3);
   }, [demographicAnalysis, targetSpecialty]);
 
+  // Tris des tableaux
   const sortedDemographics = useMemo(() => {
     let sortableItems = [...demographicAnalysis];
     if (sortConfig === null) {
@@ -137,6 +158,7 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
     return sortConfig.direction === 'asc' ? <ChevronUp className="h-3 w-3 text-blue-600 ml-1 inline shrink-0" /> : <ChevronDown className="h-3 w-3 text-blue-600 ml-1 inline shrink-0" />;
   };
 
+  // Graphiques
   const statsByVille = useMemo(() => {
     const counts: { [key: string]: number } = {};
     establishments.forEach(e => { counts[e.ville] = (counts[e.ville] || 0) + 1; });
@@ -216,15 +238,14 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
                     </div>
                   </div>
                   
-                  {/* GENERATION DYNAMIQUE DES BOUTONS DE SPECIALITÉ */}
                   <div className="flex flex-wrap gap-1 bg-white rounded-lg shadow-sm border border-slate-200 p-1">
-                    {Object.values(SPECIALTIES_CONFIG).map(spec => (
+                    {Object.keys(SPECIALTIES_SCORING_BRAIN).map(spec => (
                       <button 
-                        key={spec.id}
-                        onClick={() => setTargetSpecialty(spec.id)} 
-                        className={`px-4 py-1.5 text-[10px] font-bold uppercase rounded-md transition-colors ${targetSpecialty === spec.id ? 'bg-blue-100 text-blue-700 shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
+                        key={spec}
+                        onClick={() => setTargetSpecialty(spec)} 
+                        className={`px-4 py-1.5 text-[10px] font-bold uppercase rounded-md transition-colors ${targetSpecialty === spec ? 'bg-blue-100 text-blue-700 shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
                       >
-                        {spec.id}
+                        {spec}
                       </button>
                     ))}
                   </div>
@@ -236,7 +257,7 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
                       <div className="absolute top-0 right-0 bg-blue-600 text-white font-black text-[10px] uppercase px-3 py-1.5 rounded-bl-xl shadow-sm">Top {index + 1}</div>
                       
                       <div>
-                        <h4 className="text-lg font-black text-slate-900 leading-none">{arr.nom}</h4>
+                        <h4 className="text-lg font-black text-slate-900 leading-none">{arr.nom} <span className="text-[10px] text-slate-400 font-normal">({villeName})</span></h4>
                         <div className="text-3xl font-black text-emerald-500 mt-3 flex items-baseline gap-1">
                           {arr.score} <span className="text-xs text-slate-400 font-semibold uppercase">/ 100</span>
                         </div>
@@ -253,7 +274,7 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
                           }}
                           className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider py-3 rounded-xl hover:bg-blue-600 transition-colors shadow-sm"
                         >
-                          <FileText className="h-4 w-4" /> Générer le Business Plan
+                          <FileText className="h-4 w-4" /> Générer le B.P.
                         </button>
                       </div>
                     </div>
@@ -269,7 +290,7 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-[9px] uppercase font-black tracking-wider text-slate-500">
                       <th className="p-3 pl-4 cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => handleSort('nom')}>
-                        <Map className="h-3 w-3 inline mr-1" /> Arrondissement {getSortIcon('nom')}
+                        <Map className="h-3 w-3 inline mr-1" /> Secteur {getSortIcon('nom')}
                       </th>
                       <th className="p-3 cursor-pointer hover:bg-slate-100 transition-colors" onClick={() => handleSort('population')}>
                         <Users className="h-3 w-3 inline mr-1" /> Pop. {getSortIcon('population')}
@@ -329,7 +350,7 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
                         
                         <td className="p-3 text-center">
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow-sm border ${row.prixM2 >= 14000 ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : row.prixM2 <= 8000 ? 'bg-red-50 text-red-700 border-red-100' : 'bg-amber-50 text-amber-700 border-amber-100'}`}>
-                            {row.prixM2.toLocaleString('fr-FR')} DH
+                            {row.prixM2.toLocaleString('fr-FR')} {currency}
                           </span>
                         </td>
 
@@ -424,11 +445,11 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
               <TrendingUp className="h-5 w-5 stroke-[2.5]" />
             </div>
             <div>
-              <h4 className="text-[11px] font-black uppercase text-blue-900 tracking-wide">Densité Régionale</h4>
+              <h4 className="text-[11px] font-black uppercase text-blue-900 tracking-wide">Densité de {villeName}</h4>
               <p className="text-xs font-medium text-slate-600 leading-relaxed mt-1">
                 {statsByVille[0] ? (
-                  <>La ville de <span className="font-black text-blue-800">{statsByVille[0].name}</span> domine l'offre avec <span className="font-black text-blue-800">{statsByVille[0].value}</span> entités cartographiées.</>
-                ) : 'Aucun établissement.'}
+                  <>La région de <span className="font-black text-blue-800">{villeName}</span> domine l'offre avec <span className="font-black text-blue-800">{statsByVille[0].value}</span> entités cartographiées au total.</>
+                ) : 'Aucun établissement actif dans cette zone.'}
               </p>
             </div>
           </div>
@@ -442,19 +463,25 @@ export default function StatsDashboard({ establishments }: StatsDashboardProps) 
               <p className="text-xs font-medium text-slate-600 leading-relaxed mt-1">
                 {statsByCategorie[0] ? (
                   <>Les <span className="font-black text-indigo-700">{statsByCategorie[0].name}s</span> constituent la catégorie majeure ({statsByCategorie[0].value} unités actives).</>
-                ) : 'Aucun.'}
+                ) : 'Aucune donnée catégorielle.'}
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      <BusinessPlanGenerator 
-        isOpen={isBpOpen} 
-        onClose={() => setIsBpOpen(false)} 
-        arrondissement={selectedArrondissementForBp} 
-        specialty={targetSpecialty} 
-      />
+      {/* MODALE DU GÉNÉRATEUR UNIVERSEL */}
+      <AnimatePresence>
+        {isBpOpen && selectedArrondissementForBp && (
+          <BusinessPlanGenerator 
+            isOpen={isBpOpen} 
+            onClose={() => setIsBpOpen(false)} 
+            area={selectedArrondissementForBp} 
+            config={SPECIALTIES_SCORING_BRAIN[targetSpecialty].config} 
+          />
+        )}
+      </AnimatePresence>
+
     </motion.div>
   );
 }
